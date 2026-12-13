@@ -295,9 +295,9 @@ def bootstrap_delta(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source-run", default="artifacts/results/hierarchical_bottom_up_v3_seed42")
+    parser.add_argument("--source-run", required=True)
     parser.add_argument("--tensor-dir", default="../data/tensors")
-    parser.add_argument("--output-dir", default="artifacts/results/hierarchical_bottom_up_v3_cpu_baselines_seed42")
+    parser.add_argument("--output-dir", required=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--skip-lofo", action="store_true")
     args = parser.parse_args()

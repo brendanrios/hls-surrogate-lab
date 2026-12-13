@@ -22,22 +22,16 @@ METHOD_STYLE = {
 
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--results-root", type=Path, default=Path("artifacts/results")
-    )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("artifacts/results/thesis_synthesis_2026-09-11"),
-    )
+    for name in ("e2-seed7", "e2-seed42", "e2-seed137", "e2-no-local", "e5-analysis", "output-dir"):
+        parser.add_argument("--" + name, type=Path, required=True)
     return parser.parse_args()
 
 
-def _e2_frame(root: Path) -> pd.DataFrame:
+def _e2_frame(args: argparse.Namespace) -> pd.DataFrame:
     paths = {
-        7: root / "e2_replication_v1/analysis/seed7/architecture_cluster_bootstrap.csv",
-        42: root / "e2_structural_v1/e2_structural_v1/analysis_final/architecture_cluster_bootstrap.csv",
-        137: root / "e2_replication_v1/analysis/seed137/architecture_cluster_bootstrap.csv",
+        7: args.e2_seed7,
+        42: args.e2_seed42,
+        137: args.e2_seed137,
     }
     rows = []
     for seed, path in paths.items():
@@ -49,7 +43,7 @@ def _e2_frame(root: Path) -> pd.DataFrame:
         frame["seed"] = seed
         rows.append(frame)
     no_local = pd.read_csv(
-        root / "e2_replication_v1/analysis/seed42_no_local/architecture_cluster_bootstrap.csv"
+        args.e2_no_local
     )
     no_local = no_local[
         no_local["kernel_family"].eq("all")
@@ -321,10 +315,10 @@ def _e5_pairwise_contrasts(per_run: pd.DataFrame, output: Path) -> None:
 def main() -> None:
     args = _arguments()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    e2 = _e2_frame(args.results_root)
+    e2 = _e2_frame(args)
     _write_e2_summary(e2, args.output_dir)
     _plot_e2(e2, args.output_dir)
-    analysis = args.results_root / "e5_adaptation_v1/analysis"
+    analysis = args.e5_analysis
     summary = pd.read_csv(analysis / "equal_architecture_summary.csv")
     degradation = pd.read_csv(analysis / "source_degradation.csv")
     per_run = pd.read_csv(analysis / "per_run_metrics.csv")

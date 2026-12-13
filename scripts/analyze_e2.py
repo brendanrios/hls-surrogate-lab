@@ -192,11 +192,7 @@ def main() -> None:
     parser.add_argument("--reference", default="h0")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--training-seed", type=int)
-    parser.add_argument("--bootstrap-seed", type=int)
-    parser.add_argument(
-        "--seed", type=int,
-        help="Deprecated alias for --bootstrap-seed",
-    )
+    parser.add_argument("--bootstrap-seed", type=int, default=42)
     parser.add_argument("--replicates", type=int, default=10_000)
     args = parser.parse_args()
 
@@ -221,11 +217,7 @@ def main() -> None:
         training_seed=args.training_seed,
         expected_models=expected_models,
     )
-    bootstrap_seed = (
-        args.bootstrap_seed
-        if args.bootstrap_seed is not None
-        else (args.seed if args.seed is not None else 42)
-    )
+    bootstrap_seed = args.bootstrap_seed
     expected_by_split = {
         split: pd.DataFrame(manifest[split])[
             [

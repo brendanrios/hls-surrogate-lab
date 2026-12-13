@@ -25,8 +25,7 @@ rules needed for those areas.
 
 - Treat `../data`, `.test_artifacts`, and `artifacts` as stateful. Never remove,
   rewrite, scan broadly, or regenerate them for validation.
-- Use `HLS_SURROGATE_DATA_ROOT` for path overrides; the legacy variable remains
-  a compatibility fallback.
+- Use `HLS_SURROGATE_DATA_ROOT` for path overrides.
 - Use standard-library `unittest` with small synthetic inputs. Do not start full,
   distributed, or GPU training unless explicitly requested.
 - Do not commit generated checkpoints, caches, plots, predictions, or run

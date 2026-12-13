@@ -320,17 +320,16 @@ def main():
     parser.add_argument(
         "--cdfg-results-root",
         type=Path,
-        default=Path("artifacts/results/ll_hls4ml_gatv2_scaling_results"),
     )
     parser.add_argument(
         "--output-root",
         type=Path,
-        default=Path("artifacts/results/ll_hls4ml_high_level_scaling_results"),
+        default=Path("artifacts/results/high_level"),
     )
     parser.add_argument(
         "--cache",
         type=Path,
-        default=Path("artifacts/cache/wa_high_level_scale200.pt"),
+        default=Path("artifacts/cache/high_level.pt"),
     )
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--experiment-name")
@@ -360,8 +359,11 @@ def main():
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 
+    if args.cdfg_results_root is None and (not args.build_cache_only or (not args.cache.exists() and args.manifest is None)):
+        parser.error("--cdfg-results-root is required unless building a cache from --manifest")
     for name in ("tensor_root", "label_root", "wa_gnn_dir", "cdfg_results_root", "output_root", "cache"):
-        setattr(args, name, getattr(args, name).resolve())
+        if getattr(args, name) is not None:
+            setattr(args, name, getattr(args, name).resolve())
     if args.manifest is not None:
         args.manifest = args.manifest.resolve()
     args.output_root.mkdir(parents=True, exist_ok=True)

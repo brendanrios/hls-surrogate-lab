@@ -58,8 +58,6 @@ from scripts.run_e5 import (
 
 STUDY_ID = "e5b_matched_scratch_v1"
 PROTOCOL_ID = "e5b_late_added_matched_scratch_2026_09_11"
-DEFAULT_E5_ROOT = _REPO_ROOT / "artifacts/results/e5_adaptation_v1"
-DEFAULT_OUTPUT = _REPO_ROOT / "artifacts/results/e5b_matched_scratch_v1"
 PRIMARY_BUDGETS = (16, 32)
 PRIMARY_DRAW_SEEDS = (7, 42, 137)
 ALLOWED_BUDGETS = (16, 32)
@@ -103,11 +101,6 @@ class Job:
     device: str
     status: str = "PENDING"
     returncode: int | None = None
-
-
-def _existing_or(recorded: str | Path, fallback: Path) -> Path:
-    recorded = Path(recorded).expanduser()
-    return recorded.resolve() if recorded.exists() else fallback.resolve()
 
 
 def _run_dir(metadata: dict, architecture_id: str, draw_seed: int, budget: int) -> Path:
@@ -946,23 +939,12 @@ def _resolve_inputs(args) -> tuple[dict, Path]:
     partitions = json.loads(partitions_path.read_text())
     audit_partitions(partitions)
 
-    source_manifest = args.source_manifest or _existing_or(
-        e5["source_manifest"],
-        _REPO_ROOT / "artifacts/releases/vitis-a31-coarsearch1-hierarchy2-vocab-2026-09-04/e2_structural_v1/architecture_grouped_structural_v1.json",
-    )
-    source_config = args.source_resolved_config or _existing_or(
-        e5["source_resolved_config"],
-        _REPO_ROOT / "artifacts/results/e2_replication_v1/seed42/e2_fusion_structural_seed42/resolved_config.json",
-    )
-    source_checkpoint = args.source_checkpoint or _existing_or(
-        e5["source_checkpoint"],
-        _REPO_ROOT / "artifacts/results/e2_replication_v1/seed42/e2_fusion_structural_seed42/checkpoints/e2_fusion_structural_seed42_checkpoint.pt",
-    )
-    vocab = args.vocab or _existing_or(e5["vocab"], _REPO_ROOT / "artifacts/vocab/vocab.json")
-    high_level_cache = args.high_level_cache or _existing_or(
-        e5["high_level_cache"], _REPO_ROOT / "artifacts/cache/wa_high_level_archives1_32.pt"
-    )
-    tensor_dir = (args.tensor_dir or Path(e5["tensor_dir"])).expanduser().resolve()
+    source_manifest = args.source_manifest
+    source_config = args.source_resolved_config
+    source_checkpoint = args.source_checkpoint
+    vocab = args.vocab
+    high_level_cache = args.high_level_cache
+    tensor_dir = args.tensor_dir.expanduser().resolve()
     tensor_index = (
         args.tensor_index or tensor_dir / "labels.json"
     ).expanduser().resolve()
@@ -1108,23 +1090,12 @@ def _load_metadata(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""Examples:
-  # Review the frozen 21-bundle / 42-fit schedule.
-  python scripts/run_e5b.py --dry-run
-
-  # Run the complete control on the RTX PRO 6000 and resume interruptions.
-  python scripts/run_e5b.py --resume --jobs-per-device 2
-
-  # Fill a fit subset without exposing query evaluation.
-  python scripts/run_e5b.py --stage fit --budgets 16 --draw-seeds 7 --resume
-""",
     )
     parser.add_argument(
         "--stage", choices=("fit", "evaluate", "analyze", "all"), default="all"
     )
-    parser.add_argument("--e5-root", type=Path, default=DEFAULT_E5_ROOT)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--e5-root", type=Path)
+    parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--tensor-dir", type=Path)
     parser.add_argument("--tensor-index", type=Path)
     parser.add_argument("--source-manifest", type=Path)
@@ -1167,6 +1138,11 @@ def main() -> None:
         else:
             _evaluate_bundle(metadata, args.architecture, args.draw_seed, budgets)
         return
+    required = ("e5_root", "output_dir", "tensor_dir", "source_manifest", "source_resolved_config",
+                "source_checkpoint", "vocab", "high_level_cache")
+    missing = ["--" + name.replace("_", "-") for name in required if getattr(args, name) is None]
+    if missing:
+        parser.error("required inputs: " + ", ".join(missing))
     if budgets != tuple(args.budgets) or not set(budgets) <= set(ALLOWED_BUDGETS):
         parser.error("--budgets must be a unique increasing subset of 16 32")
     if not budgets:

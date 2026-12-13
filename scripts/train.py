@@ -208,7 +208,6 @@ def _model_from_config(config: dict, vocab_size: int, max_pos: int, train_ds):
         "hierarchical_sequence",
         "hierarchical_block_attention",
         "hierarchical_memory_dual",
-        "rgcn",
     }:
         common["edge_pos_vocab_size"] = max_pos
         if model_name == "hierarchical_no_local_message":

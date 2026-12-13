@@ -194,7 +194,7 @@ def main() -> None:
     parser.add_argument("--tensor-dir", default="../data/tensors")
     parser.add_argument(
         "--results-root",
-        default="artifacts/results/ll_hls4ml_gatv2_scaling_results",
+        required=True,
     )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

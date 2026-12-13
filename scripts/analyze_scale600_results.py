@@ -163,11 +163,11 @@ def _paired_current(predictions: dict, output: Path) -> pd.DataFrame:
     return table
 
 
-def _matched_scaling(repo_root: Path, root: Path, output: Path) -> pd.DataFrame:
+def _matched_scaling(root: Path, output: Path, hierarchy_200: Path, hierarchy_reference: Path, fusion_200: Path) -> pd.DataFrame:
     comparisons = [
-        ("Hierarchy", 2742, repo_root / "artifacts/results/ll_hls4ml_hierarchy_fusion_scale200_results/hierarchical_scale200_seed42", root / RUNS["Hierarchy"]),
-        ("Hierarchy", 5166, repo_root / "artifacts/results/hierarchical_bottom_up_v3_seed42", root / RUNS["Hierarchy"]),
-        ("Fusion", 2742, repo_root / "artifacts/results/ll_hls4ml_hierarchy_fusion_scale200_results/hierarchical_high_level_fusion_scale200_seed42", root / RUNS["Fusion"]),
+        ("Hierarchy", 2742, hierarchy_200, root / RUNS["Hierarchy"]),
+        ("Hierarchy", 5166, hierarchy_reference, root / RUNS["Hierarchy"]),
+        ("Fusion", 2742, fusion_200, root / RUNS["Fusion"]),
     ]
     rows = []
     for model, old_train_n, old_dir, new_dir in comparisons:
@@ -281,17 +281,19 @@ def main() -> None:
     parser.add_argument(
         "--results-root",
         type=Path,
-        default=Path("artifacts/results/ll_hls4ml_hierarchy_fusion_scale600_results"),
+        required=True,
     )
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--hierarchy-200", type=Path, required=True)
+    parser.add_argument("--hierarchy-reference", type=Path, required=True)
+    parser.add_argument("--fusion-200", type=Path, required=True)
     args = parser.parse_args()
-    repo_root = Path(__file__).resolve().parents[1]
     root = args.results_root.resolve()
     output = (args.output_dir or root / "comprehensive_analysis").resolve()
     output.mkdir(parents=True, exist_ok=True)
     tables = _current_tables(root, output)
     _paired_current(tables["predictions"], output)
-    _matched_scaling(repo_root, root, output)
+    _matched_scaling(root, output, args.hierarchy_200, args.hierarchy_reference, args.fusion_200)
     _heatmap(tables["families"], output)
     _target_bars(tables["targets"], output)
     _fusion_delta_figure(tables["families"], tables["targets"], output)

@@ -46,8 +46,6 @@ MODELS: dict[str, type[nn.Module]] = {
     "high_level_layer_gnn": HighLevelLayerGNN,
     "paper_high_level_gatv2": PaperHighLevelGATv2,
     "paper_transformer": PaperTransformerRegressor,
-    # Compatibility alias for existing configs and recorded experiments.
-    "rgcn": CDFGHeteroGAT,
     "mlp": MLP,
     "pooled_control": MLP,
 }

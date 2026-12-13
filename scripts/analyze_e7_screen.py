@@ -19,7 +19,6 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 from ll_hls4ml.io.schema import LABEL_KEYS
 from ll_hls4ml.reporting.accounting import RESOURCE_TARGETS, TIMING_TARGETS
 from scripts.run_e7_message_operators import (
-    DEFAULT_SCREEN_ROOT,
     SCREEN_SPLIT_SHA256,
     candidate_config,
     candidate_track,
@@ -383,7 +382,7 @@ def _write_report(path: Path, promotions: list[dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, required=True)
-    parser.add_argument("--screen-root", type=Path, default=DEFAULT_SCREEN_ROOT)
+    parser.add_argument("--screen-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--candidates", nargs="+")
     parser.add_argument("--seeds", nargs="+", type=int, default=[7, 42])

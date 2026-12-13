@@ -64,9 +64,6 @@ from scripts.run_e5 import (
 STUDY_ID = "e5c_honest_budget_representation_attribution_v1"
 PROTOCOL_ID = "e5c_late_added_honest_budget_attribution_2026_09_15"
 PARTITION_VERSION = "e5c_fixed_e5_query_nested_total_label_budget_v1"
-DEFAULT_E5_ROOT = REPO / "artifacts/results/e5_adaptation_v1"
-DEFAULT_OUTPUT = REPO / "artifacts/results/e5c_honest_budget_attribution_v1"
-LEGACY_SOURCE_ROOT = REPO / "artifacts/results/e2_replication_v1/seed42/e2_fusion_structural_seed42_batch8_legacy"
 
 BUDGETS = (4, 8, 16, 32, 64)
 PRIMARY_BUDGETS = BUDGETS
@@ -143,11 +140,6 @@ class Job:
     device: str
     status: str = "PENDING"
     returncode: int | None = None
-
-
-def _existing_or(recorded: str | Path, fallback: Path) -> Path:
-    recorded = Path(recorded).expanduser()
-    return recorded.resolve() if recorded.exists() else fallback.resolve()
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -1009,32 +1001,16 @@ def _resolve_inputs(args) -> tuple[dict, Path]:
     e5 = json.loads(e5_metadata_path.read_text())
     old = json.loads(old_partitions_path.read_text())
     inputs = {
-        "source_manifest": _existing_or(e5["source_manifest"], REPO / "artifacts/releases/vitis-a31-coarsearch1-hierarchy2-vocab-2026-09-04/e2_structural_v1/architecture_grouped_structural_v1.json"),
-        "source_resolved_config": _existing_or(e5["source_resolved_config"], REPO / "artifacts/results/e2_replication_v1/seed42/e2_fusion_structural_seed42/resolved_config.json"),
-        "source_checkpoint": _existing_or(e5["source_checkpoint"], REPO / "artifacts/results/e2_replication_v1/seed42/e2_fusion_structural_seed42/checkpoints/e2_fusion_structural_seed42_checkpoint.pt"),
-        "vocab": _existing_or(e5["vocab"], REPO / "artifacts/vocab/vocab.json"),
-        "high_level_cache": _existing_or(e5["high_level_cache"], REPO / "artifacts/cache/wa_high_level_archives1_32.pt"),
+        name: getattr(args, name).expanduser().resolve()
+        for name in ("source_manifest", "source_resolved_config", "source_checkpoint", "vocab", "high_level_cache")
     }
-    # The original seed-42 E2 source artifacts were retained under the legacy
-    # batch-8 directory. Accept that location only as an exact-hash fallback;
-    # this prevents the active batch-16 E2 run from being substituted.
-    legacy_inputs = {
-        "source_resolved_config": LEGACY_SOURCE_ROOT / "resolved_config.json",
-        "source_checkpoint": LEGACY_SOURCE_ROOT / "checkpoints/e2_fusion_structural_seed42_checkpoint.pt",
-    }
-    for name, legacy_path in legacy_inputs.items():
-        if not inputs[name].is_file() and legacy_path.is_file():
-            inputs[name] = legacy_path.resolve()
     expected_hashes = {"source_manifest": e5["source_manifest_sha256"], "source_resolved_config": e5["source_resolved_config_sha256"],
                        "source_checkpoint": EXPECTED_SOURCE_CHECKPOINT_SHA256, "vocab": e5["vocab_sha256"], "high_level_cache": e5["high_level_cache_sha256"]}
     for name, path in inputs.items():
         if not path.is_file() or _sha256(path) != expected_hashes[name]:
             raise ValueError(f"Frozen input mismatch: {name} ({path})")
     _validate_source_manifest(inputs["source_manifest"], e5["source_split_sha256"])
-    tensor_dir = (args.tensor_dir or Path(e5["tensor_dir"])).expanduser().resolve()
-    if not tensor_dir.is_dir():
-        fallback = Path("/home/brend/projects/data/tensors")
-        tensor_dir = fallback.resolve() if fallback.is_dir() else tensor_dir
+    tensor_dir = args.tensor_dir.expanduser().resolve()
     if not args.dry_run and not (tensor_dir / "labels.json").is_file():
         raise FileNotFoundError(tensor_dir / "labels.json")
     output = args.output_dir.resolve(); provenance = output / "provenance"
@@ -1115,9 +1091,11 @@ def _load_metadata(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=("prepare", "fit", "evaluate", "analyze", "all"), default="all")
-    parser.add_argument("--e5-root", type=Path, default=DEFAULT_E5_ROOT)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--e5-root", type=Path)
+    parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--tensor-dir", type=Path)
+    for name in ("source-manifest", "source-resolved-config", "source-checkpoint", "vocab", "high-level-cache"):
+        parser.add_argument("--" + name, type=Path)
     parser.add_argument("--budgets", nargs="+", type=int, default=list(BUDGETS))
     parser.add_argument("--draw-seeds", nargs="+", type=int, default=list(DRAW_SEEDS))
     parser.add_argument("--architectures", nargs="+")
@@ -1140,6 +1118,11 @@ def main() -> None:
         metadata = _load_metadata(args.study_metadata.resolve())
         (_fit_bundle if args.worker_stage == "fit" else _evaluate_bundle)(metadata, args.architecture, args.draw_seed, budgets)
         return
+    required = ("e5_root", "output_dir", "tensor_dir", "source_manifest", "source_resolved_config",
+                "source_checkpoint", "vocab", "high_level_cache")
+    missing = ["--" + name.replace("_", "-") for name in required if getattr(args, name) is None]
+    if missing:
+        parser.error("required inputs: " + ", ".join(missing))
     if tuple(sorted(set(budgets))) != budgets or not set(budgets) <= set(BUDGETS):
         parser.error("--budgets must be a unique increasing subset of 4 8 16 32 64")
     if len(set(draws)) != len(draws) or not set(draws) <= set(DRAW_SEEDS):

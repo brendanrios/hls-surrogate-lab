@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def _default_label_path() -> Path:
     data_root = Path(
-        os.environ.get("LL_HLS4ML_DATA_ROOT", REPO_ROOT.parent / "data")
+        os.environ.get("HLS_SURROGATE_DATA_ROOT", REPO_ROOT.parent / "data")
     )
     return data_root / "labels" / "wa-hls4ml" / "exemplar" / "exemplar_models.json"
 

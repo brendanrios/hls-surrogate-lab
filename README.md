@@ -14,8 +14,7 @@ to run.
 | `hls-surrogate-lab` | Tensorization, augmentation, modeling, training, evaluation |
 
 Graphs and tensors remain outside this repository under `../data` by default.
-Override that root with `HLS_SURROGATE_DATA_ROOT`; the legacy
-`LL_HLS4ML_DATA_ROOT` variable is still accepted.
+Override that root with `HLS_SURROGATE_DATA_ROOT`.
 
 ## Structure
 
@@ -39,13 +38,15 @@ belongs here.
 ## Development
 
 ```bash
-pip install -e .
+pip install -e ".[analysis]"
 python -m unittest discover -s tests -v
 ```
 
+Experiment scripts accept input artifact paths as command-line arguments; use `--help` for each runner. They retain hash checks for the recorded study inputs.
+
 Training writes stateful outputs under `artifacts/`, which is ignored. Each run
 should remain self-describing through its resolved configuration, split manifest,
-revision, metrics, and provenance..
+revision, metrics, and provenance.
 
 ## Tensor compatibility
 

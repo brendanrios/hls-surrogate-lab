@@ -43,9 +43,6 @@ SCREEN_SPLIT_SHA256 = {
     42: "fe0879fcbebfc81958c4c967cdd963e9f29a54d97c3d684adcb9b80487653030",
     137: "b777d0cf0b33ddf6d532c38a3a8df74957d4493c2b76d20e8dbad0c9dc6d0e27",
 }
-DEFAULT_SCREEN_ROOT = (
-    _REPO_ROOT / "artifacts/results/e6_architecture_scaling_v1"
-)
 MECHANISM_CANDIDATES = tuple(
     name
     for name, spec in OPERATOR_PROFILES.items()
@@ -602,7 +599,7 @@ def main() -> None:
     parser.add_argument("--tensor-dir", type=Path, required=True)
     parser.add_argument("--vocab", type=Path)
     parser.add_argument("--manifest", type=Path)
-    parser.add_argument("--screen-root", type=Path, default=DEFAULT_SCREEN_ROOT)
+    parser.add_argument("--screen-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument(
         "--base-config",

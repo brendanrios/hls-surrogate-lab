@@ -64,13 +64,6 @@ OFFICIAL_HIGH_LEVEL_SHA256 = (
 OFFICIAL_TENSOR_INDEX_SHA256 = (
     "1e0e3dc80edc71098e0fd9a05c4683b304e6574944928c804570e795412db226"
 )
-DEFAULT_E2_ROOT = (
-    _REPO_ROOT
-    / "artifacts/results/e2_structural_v1/e2_structural_v1"
-)
-DEFAULT_SOURCE_RUN = (
-    DEFAULT_E2_ROOT / "results/seed42/e2_fusion_structural_seed42"
-)
 DEFAULT_METHODS = ("affine", "head", "full")
 METHODS = DEFAULT_METHODS
 DEFAULT_BUDGETS = (0, 4, 16, 32)
@@ -2190,21 +2183,6 @@ def _run_prepare_worker(metadata_path: Path, device: str, dry_run: bool) -> None
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""Examples:
-  # Inspect the complete 21-bundle schedule without running it.
-  python scripts/run_e5.py --tensor-dir TENSORS --output-dir RESULTS --dry-run
-
-  # Run the complete frozen study, resuming any interrupted neural fits.
-  python scripts/run_e5.py --tensor-dir TENSORS --output-dir RESULTS --resume
-
-  # Fill one section of the fit matrix; query evaluation remains sealed.
-  python scripts/run_e5.py --stage fit --methods full --budgets 32 \\
-      --draw-seeds 7 --tensor-dir TENSORS --output-dir RESULTS --resume
-
-The same output directory is reused for every stage. Frozen metadata prevents
-accidental changes to the dataset, source checkpoint, split, or hyperparameters.
-""",
     )
     parser.add_argument(
         "--stage", choices=("prepare", "fit", "evaluate", "analyze", "all"),
@@ -2216,27 +2194,8 @@ accidental changes to the dataset, source checkpoint, split, or hyperparameters.
         help="tensor index to hash (default: TENSOR_DIR/labels.json)",
     )
     parser.add_argument("--output-dir", type=Path, help="persistent E5 study root")
-    parser.add_argument("--vocab", type=Path, default=_REPO_ROOT / "artifacts/vocab/vocab.json")
-    parser.add_argument(
-        "--high-level-cache", type=Path,
-        default=_REPO_ROOT / "artifacts/cache/wa_high_level_archives1_32.pt",
-    )
-    parser.add_argument(
-        "--source-manifest", type=Path,
-        default=DEFAULT_E2_ROOT / "protocol/architecture_grouped_structural_v1.json",
-    )
-    parser.add_argument(
-        "--source-checkpoint", type=Path,
-        default=DEFAULT_SOURCE_RUN / "checkpoints/e2_fusion_structural_seed42_checkpoint.pt",
-    )
-    parser.add_argument(
-        "--source-resolved-config", type=Path,
-        default=DEFAULT_SOURCE_RUN / "resolved_config.json",
-    )
-    parser.add_argument(
-        "--source-predictions", type=Path,
-        default=DEFAULT_SOURCE_RUN / "predictions.csv",
-    )
+    for name in ("vocab", "high-level-cache", "source-manifest", "source-checkpoint", "source-resolved-config", "source-predictions"):
+        parser.add_argument("--" + name, type=Path)
     parser.add_argument(
         "--methods", nargs="+", choices=METHODS, default=list(DEFAULT_METHODS),
         help="fit/evaluate method subset (default: affine head full)",
@@ -2344,8 +2303,11 @@ accidental changes to the dataset, source checkpoint, split, or hyperparameters.
             )
         return
 
-    if args.tensor_dir is None or args.output_dir is None:
-        parser.error("--tensor-dir and --output-dir are required")
+    required = ("tensor_dir", "output_dir", "vocab", "high_level_cache",
+                "source_manifest", "source_checkpoint", "source_resolved_config", "source_predictions")
+    missing = ["--" + name.replace("_", "-") for name in required if getattr(args, name) is None]
+    if missing:
+        parser.error("required inputs: " + ", ".join(missing))
     if args.jobs_per_device < 1:
         parser.error("--jobs-per-device must be positive")
     if args.num_workers < 0 or args.prefetch_factor < 1:

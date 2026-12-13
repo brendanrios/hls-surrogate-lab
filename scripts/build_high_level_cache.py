@@ -165,7 +165,7 @@ def main() -> None:
     parser.add_argument(
         "--cache",
         type=Path,
-        default=Path("artifacts/cache/wa_high_level_archives1_8.pt"),
+        default=Path("artifacts/cache/high_level.pt"),
     )
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--overwrite", action="store_true")

@@ -610,7 +610,7 @@ def _evaluate_neural(
         "num_layers": 2,
         "dropout": 0.15,
     }
-    if model_name in {"hetero_gat", "hetero_relational", "hierarchical", "rgcn"}:
+    if model_name in {"hetero_gat", "hetero_relational", "hierarchical"}:
         model_kwargs["edge_pos_vocab_size"] = max_position
         if model_name != "hierarchical":
             model_kwargs["pool"] = "mean"

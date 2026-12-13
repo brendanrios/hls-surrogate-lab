@@ -2,8 +2,8 @@ experiment_name: hierarchical_high_level_fusion_scale100_seed42
 model: hierarchical_high_level_fusion
 tensor_dir: ../../data/tensors
 vocab_path: ../artifacts/vocab/vocab.json
-high_level_cache: ../artifacts/cache/wa_high_level_scale100.pt
-split_manifest_path: ../artifacts/results/ll_hls4ml_gatv2_scaling_results/kaggle_v2_gatv2_1head_scale100_seed42/split_manifest.json
+high_level_cache: ../artifacts/cache/high_level.pt
+split_manifest_path: ../artifacts/manifests/split_manifest.json
 require_complete_split_manifest: true
 checkpoint_dir: ../artifacts/checkpoints
 results_dir: ../artifacts/results

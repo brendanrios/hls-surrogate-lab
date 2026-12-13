@@ -72,16 +72,13 @@ class Config:
 
 
 def load_config(path: str | Path | None = None) -> Config:
-    """Load config; the new data-root variable takes precedence over legacy."""
+    """Load configuration with an optional data-root override."""
     repo_root = _repo_root()
     config_path = Path(path) if path else _DEFAULT_CONFIG
     with config_path.open() as f:
         raw = yaml.safe_load(f)
 
-    if env_data := (
-        os.environ.get("HLS_SURROGATE_DATA_ROOT")
-        or os.environ.get("LL_HLS4ML_DATA_ROOT")
-    ):
+    if env_data := os.environ.get("HLS_SURROGATE_DATA_ROOT"):
         raw["data_root"] = env_data
 
     variables = {"data_root": raw["data_root"]}
